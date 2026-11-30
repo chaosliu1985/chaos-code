@@ -1,405 +1,812 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>小六壬占卜</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>吉他指板音名训练器</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --ink: #1e293b;
+    --ink-soft: #64748b;
+    --line: #e2e8f0;
+    --accent: #f97316;
+    --accent-soft: #ffedd5;
+    --good: #16a34a;
+    --bad: #dc2626;
+    --wood: #f3e4cb;
+    --wood-edge: #e3cba1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+  .wrap { width: 100%; max-width: 860px; }
 
-        body {
-            font-family: '微软雅黑', Arial, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
+  header { text-align: center; margin-bottom: 18px; }
+  header h1 { font-size: 26px; letter-spacing: 1px; }
+  header p { color: var(--ink-soft); font-size: 13px; margin-top: 6px; }
 
-        .container {
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            max-width: 600px;
-            width: 100%;
-            padding: 40px;
-        }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
 
-        .title {
-            text-align: center;
-            color: #333;
-            font-size: 32px;
-            margin-bottom: 10px;
-            font-weight: bold;
-        }
+  /* ---- 控制栏 ---- */
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+  .seg { display: inline-flex; background: #f1f5f9; border-radius: 10px; padding: 3px; }
+  .seg button {
+    border: none; background: transparent; cursor: pointer;
+    padding: 7px 14px; font-size: 13px; color: var(--ink-soft);
+    border-radius: 8px; transition: all .15s;
+  }
+  .seg button.active { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .seg button.active.quiz { color: var(--accent); }
+  select {
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+    font-size: 13px; color: var(--ink); background: var(--panel); cursor: pointer;
+  }
+  label.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); cursor: pointer; user-select: none; }
+  .spacer { flex: 1; }
+  .stats { font-size: 13px; color: var(--ink-soft); display: flex; gap: 14px; flex-wrap: wrap; }
+  .stats b { color: var(--ink); font-size: 15px; }
+  .stats .streak b { color: var(--accent); }
+  .reset-btn {
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink-soft);
+    border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+  }
+  .reset-btn:hover { color: var(--bad); border-color: var(--bad); }
 
-        .subtitle {
-            text-align: center;
-            color: #999;
-            font-size: 14px;
-            margin-bottom: 30px;
-        }
+  /* ---- 测验面板 ---- */
+  .quiz-panel { text-align: center; padding: 18px 16px; }
+  .quiz-panel .prompt { font-size: 15px; color: var(--ink-soft); }
+  .quiz-panel .big-note {
+    font-size: 52px; font-weight: 700; color: var(--accent);
+    margin: 8px 0 4px; letter-spacing: 2px;
+  }
+  .quiz-panel .feedback { min-height: 24px; font-size: 15px; font-weight: 600; margin-top: 6px; }
+  .feedback.good { color: var(--good); }
+  .feedback.bad  { color: var(--bad); }
+  .choices { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .choices button {
+    min-width: 88px; padding: 12px 0; font-size: 20px; font-weight: 600;
+    border: 2px solid var(--line); background: var(--panel); color: var(--ink);
+    border-radius: 12px; cursor: pointer; transition: all .12s;
+  }
+  .choices button:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .choices button.good { border-color: var(--good); background: #dcfce7; color: var(--good); }
+  .choices button.bad  { border-color: var(--bad);  background: #fee2e2; color: var(--bad); }
+  .choices button:disabled { cursor: default; opacity: .9; }
+  .hint { font-size: 13px; color: var(--ink-soft); margin-top: 4px; }
 
-        .input-section {
-            margin-bottom: 30px;
-        }
+  /* ---- 音名图例(学习模式) ---- */
+  .legend { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .legend button {
+    border: 1.5px solid var(--line); background: var(--panel); cursor: pointer;
+    padding: 6px 14px; border-radius: 999px; font-size: 15px; font-weight: 600;
+    transition: all .12s;
+  }
+  .legend button:hover { border-color: var(--accent); }
+  .legend button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-        .input-group {
-            margin-bottom: 20px;
-        }
+  /* ---- 指板 ---- */
+  .board-card { padding: 10px; }
+  svg.board { width: 100%; height: auto; display: block; }
+  .fret-label { font-size: 13px; fill: var(--ink-soft); }
+  .string-label { font-size: 14px; font-weight: 600; fill: var(--ink-soft); }
+  .note-label { font-size: 13px; font-weight: 700; pointer-events: none; }
+  .note-circle { cursor: pointer; }
 
-        label {
-            display: block;
-            color: #555;
-            font-weight: bold;
-            margin-bottom: 8px;
-        }
+  /* ---- 口诀面板 ---- */
+  .mn-group-title { font-size: 15px; font-weight: 700; margin: 18px 0 10px; }
+  .mn-group-title:first-child { margin-top: 2px; }
+  .mn-group-title small { font-weight: 400; color: var(--ink-soft); margin-left: 8px; font-size: 12px; }
+  .mn-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+  .mn-cat {
+    border: 1.5px solid var(--line); background: var(--panel); border-radius: 12px;
+    padding: 12px 6px; cursor: pointer; font-size: 20px; font-weight: 700; text-align: center;
+    transition: all .12s; display: flex; flex-direction: column; gap: 3px; align-items: center;
+    color: var(--ink);
+  }
+  .mn-cat small { font-size: 11px; color: var(--ink-soft); font-weight: 400; }
+  .mn-cat:hover { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+  .mn-topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .mn-back {
+    border: 1px solid var(--line); background: var(--panel); border-radius: 8px;
+    padding: 6px 14px; font-size: 13px; cursor: pointer; color: var(--ink-soft);
+  }
+  .mn-back:hover { color: var(--accent); border-color: var(--accent); }
+  .mn-title { font-size: 17px; font-weight: 700; }
+  .mn-title .hl { color: var(--accent); }
+  .mn-title small { font-weight: 400; color: var(--ink-soft); font-size: 12px; }
+  .mn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .mn-card {
+    border: 1.5px solid var(--line); background: #fff; border-radius: 12px;
+    padding: 12px 6px 10px; text-align: center; cursor: pointer; transition: all .12s;
+  }
+  .mn-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .mn-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .mn-tab {
+    border: 1.5px solid var(--line); background: #fff; border-radius: 10px;
+    padding: 8px 18px; font-size: 15px; font-weight: 700; cursor: pointer;
+    transition: all .12s; color: var(--ink);
+  }
+  .mn-tab:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .mn-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .mn-card .mn-big { font-size: 22px; font-weight: 800; letter-spacing: 1px; }
+  .mn-card .mn-sub { font-size: 11px; color: var(--ink-soft); margin-top: 5px; }
+  .mn-card .hidden-note { color: #cbd5e1; }
+  label.toggle.small { font-size: 12px; }
 
-        input[type="time"],
-        input[type="number"],
-        select {
-            width: 100%;
-            padding: 10px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            font-size: 16px;
-            transition: border-color 0.3s;
-        }
+  /* ---- 音阶快查 ---- */
+  .scale-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .scale-type-seg { display: inline-flex; background: #f1f5f9; border-radius: 10px; padding: 3px; }
+  .scale-type-seg button {
+    border: none; background: transparent; cursor: pointer;
+    padding: 7px 14px; font-size: 13px; color: var(--ink-soft);
+    border-radius: 8px; transition: all .15s;
+  }
+  .scale-type-seg button.active { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  #scaleInfo { font-size: 15px; font-weight: 600; }
+  #scaleInfo .scale-tonic { color: var(--bad); font-size: 18px; }
 
-        input[type="time"]:focus,
-        input[type="number"]:focus,
-        select:focus {
-            outline: none;
-            border-color: #667eea;
-        }
+  footer { margin-top: 16px; font-size: 12px; color: var(--ink-soft); text-align: center; line-height: 1.8; }
 
-        .button-group {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-
-        button {
-            flex: 1;
-            padding: 12px;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
-        }
-
-        .btn-secondary {
-            background: #f0f0f0;
-            color: #555;
-        }
-
-        .btn-secondary:hover {
-            background: #e0e0e0;
-        }
-
-        .result-section {
-            display: none;
-            animation: slideIn 0.5s ease;
-        }
-
-        .result-section.show {
-            display: block;
-        }
-
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .result-box {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 25px;
-            border-radius: 10px;
-            margin-bottom: 20px;
-            text-align: center;
-        }
-
-        .course-name {
-            font-size: 28px;
-            font-weight: bold;
-            margin-bottom: 10px;
-        }
-
-        .course-meaning {
-            font-size: 14px;
-            opacity: 0.9;
-            margin-bottom: 15px;
-            line-height: 1.6;
-        }
-
-        .fortune-level {
-            display: inline-block;
-            background: rgba(255, 255, 255, 0.2);
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 14px;
-            font-weight: bold;
-        }
-
-        .interpretation {
-            background: #f5f5f5;
-            padding: 20px;
-            border-radius: 10px;
-            margin-top: 20px;
-        }
-
-        .interpretation-title {
-            color: #333;
-            font-weight: bold;
-            margin-bottom: 10px;
-            font-size: 16px;
-        }
-
-        .interpretation-content {
-            color: #666;
-            line-height: 1.8;
-            font-size: 14px;
-        }
-
-        .course-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 15px;
-            margin-top: 20px;
-        }
-
-        .course-item {
-            background: #f9f9f9;
-            padding: 15px;
-            border-radius: 8px;
-            border-left: 4px solid #667eea;
-        }
-
-        .course-item-name {
-            font-weight: bold;
-            color: #333;
-            margin-bottom: 5px;
-        }
-
-        .course-item-info {
-            font-size: 12px;
-            color: #999;
-        }
-
-        .info-box {
-            background: #e3f2fd;
-            border-left: 4px solid #667eea;
-            padding: 15px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-            font-size: 14px;
-            color: #555;
-            line-height: 1.6;
-        }
-    </style>
+  @media (max-width: 560px) {
+    body { padding: 16px 10px 40px; }
+    header h1 { font-size: 20px; }
+    header p { font-size: 12px; }
+    .panel { padding: 12px 10px; }
+    /* 模式切换: 两行排列, 文字不折行 */
+    .seg { width: 100%; flex-wrap: wrap; gap: 2px; }
+    .seg button { flex: 1 1 30%; white-space: nowrap; padding: 8px 6px; font-size: 12px; }
+    .controls { gap: 8px; }
+    .stats { gap: 10px; font-size: 12px; }
+    .reset-btn { font-size: 11px; }
+    .legend { gap: 6px; }
+    .legend button { padding: 5px 10px; font-size: 14px; }
+    .quiz-panel .big-note { font-size: 40px; }
+    .choices button { min-width: 68px; font-size: 17px; }
+    .mn-cat { font-size: 18px; }
+    .mn-tab { padding: 7px 12px; font-size: 13px; }
+    .scale-type-seg button { padding: 7px 9px; font-size: 12px; }
+    #scaleInfo { font-size: 13px; }
+    /* 指板文字放大, 补偿SVG整体缩放 */
+    .fret-label { font-size: 16px; }
+    .string-label { font-size: 17px; }
+    .note-label, .deg-label, .mn-pill-label { font-size: 16px; }
+    footer { font-size: 11px; }
+  }
+</style>
 </head>
 <body>
-    <div class="container">
-        <h1 class="title">小六壬占卜</h1>
-        <p class="subtitle">传统古法，严肃问答</p>
+<div class="wrap">
+  <header>
+    <h1>🎸 指板音名训练器</h1>
+    <p>标准调弦 E-A-D-G-B-E · 12 品 · 点击音符可试听</p>
+  </header>
 
-        <div class="info-box">
-            💡 小六壬是传统占卜方法，选择当前时间或输入具体时间进行推演。心中想好问题，再开始，敬鬼神，知天命。
-        </div>
-
-        <div class="input-section">
-            <div class="input-group">
-                <label>选择时间</label>
-                <input type="time" id="timeInput">
-            </div>
-
-            <div class="input-group">
-                <label>或输入小时数（0-23）</label>
-                <input type="number" id="hourInput" min="0" max="23" placeholder="例如：14">
-            </div>
-
-            <div class="button-group">
-                <button class="btn-primary" onclick="useCurrentTime()">使用当前时间</button>
-                <button class="btn-secondary" onclick="divinate()">开始占卜</button>
-            </div>
-        </div>
-
-        <div class="result-section" id="resultSection">
-            <div class="result-box">
-                <div class="course-name" id="courseName"></div>
-                <div class="course-meaning" id="courseMeaning"></div>
-                <div class="fortune-level" id="fortuneLevel"></div>
-            </div>
-
-            <div class="interpretation">
-                <div class="interpretation-title">象征含义</div>
-                <div class="interpretation-content" id="symbolMeaning"></div>
-            </div>
-
-            <div class="interpretation">
-                <div class="interpretation-title">吉凶详解</div>
-                <div class="interpretation-content" id="fortuneDetail"></div>
-            </div>
-
-            <div class="interpretation">
-                <div class="interpretation-title">应用领域</div>
-                <div class="interpretation-content" id="applicationField"></div>
-            </div>
-
-            <div style="margin-top: 20px; padding-top: 20px; border-top: 2px solid #e0e0e0;">
-                <div class="interpretation-title">六壬课象总览</div>
-                <div class="course-grid" id="courseGrid"></div>
-            </div>
-        </div>
+  <div class="panel">
+    <div class="controls">
+      <div class="seg" id="modeSeg">
+        <button data-mode="learn" class="active">📖 学习模式</button>
+        <button data-mode="quiz-identify" class="quiz">🎯 看位置 · 答音名</button>
+        <button data-mode="quiz-locate" class="quiz">📍 看音名 · 点位置</button>
+        <button data-mode="mnemonics">🧠 口诀</button>
+        <button data-mode="scale">🎶 音阶快查</button>
+      </div>
+      <select id="fretRange" title="练习品位范围">
+        <option value="5">品位 1–5</option>
+        <option value="7">品位 1–7</option>
+        <option value="12" selected>品位 1–12</option>
+      </select>
+      <label class="toggle" id="showNamesWrap"><input type="checkbox" id="showNames" checked> 显示音名</label>
+      <label class="toggle"><input type="checkbox" id="soundOn" checked> 🔊 试听</label>
+      <div class="spacer"></div>
+      <div class="stats">
+        <span>答对 <b id="stCorrect">0</b></span>
+        <span>正确率 <b id="stAcc">–</b></span>
+        <span class="streak">连对 <b id="stStreak">0</b></span>
+        <span>最佳 <b id="stBest">0</b></span>
+      </div>
+      <button class="reset-btn" id="resetStats">清零</button>
     </div>
+  </div>
 
-    <script>
-        const courses = {
-            0: {
-                name: '大安',
-                meaning: '大吉大利',
-                fortune: '吉',
-                symbolMeaning: '象征安定祥和，事事顺利。大安为六壬中最吉的课象，代表万事亨通、稳定发展。',
-                fortuneDetail: '大安课最为吉利，适合各种事宜。做事顺风顺水，投资有利，感情和睦，工作升迁在望。但需保持谦虚态度，勿骄勿躁。',
-                applicationField: '适合：求财、求职、结婚、出行、开业、考试等各类事宜。'
-            },
-            1: {
-                name: '留连',
-                meaning: '事多迟滞',
-                fortune: '凶',
-                symbolMeaning: '象征延迟阻滞，缓慢推进。留连课表示事情进展缓慢，会有多方面的牵绊和拖累。',
-                fortuneDetail: '留连课主缓慢，诸事不急。做事易遇波折，需要耐心等待，不可操之过急。投资需谨慎，易有纠纷。感情进展缓慢，需要时间磨合。',
-                applicationField: '需谨慎：财务往来易有拖延、感情难以突破、工作进展缓慢。'
-            },
-            2: {
-                name: '速喜',
-                meaning: '急速欢喜',
-                fortune: '吉',
-                symbolMeaning: '象征快速喜悦，好消息即将到来。速喜课代表事情发展迅速，有惊喜和欢乐。',
-                fortuneDetail: '速喜课主快速和喜事。有好消息来临，事情进展顺利且快速。投资有回报，感情会有进展，工作中获得认可。但要注意细节，莫因匆忙而出错。',
-                applicationField: '适合：寻求快速进展、期待好消息、感情表白、重要决定等。'
-            },
-            3: {
-                name: '赤口',
-                meaning: '多口舌是非',
-                fortune: '凶',
-                symbolMeaning: '象征口舌纷争，言语冲突。赤口课代表易有争执、诽谤和不和之事。',
-                fortuneDetail: '赤口课主争讼，易起口角。此时做事易招是非，言语要谨慎。容易有口舌之争，人际关系紧张。投资易有纠纷，感情易有冷战。需要低调做人，避免冲突。',
-                applicationField: '需避免：重要谈判、签约、表白、重大决定等容易起争执的事。'
-            },
-            4: {
-                name: '小吉',
-                meaning: '吉利有获',
-                fortune: '吉',
-                symbolMeaning: '象征小幸运，逐步改善。小吉课代表事情虽然不是大吉，但稳步向好发展。',
-                fortuneDetail: '小吉课主渐进之吉。虽然不是大成功，但事情在向好的方向发展。适合稳健做事，慢慢积累。有小的收获和进步，感情会升温，工作会有提升。',
-                applicationField: '适合：长期计划、稳健投资、感情培养、职业发展等需要耐心的事。'
-            },
-            5: {
-                name: '空亡',
-                meaning: '诸事皆空',
-                fortune: '凶',
-                symbolMeaning: '象征虚无缺失，事情落空。空亡课代表计划可能无法实现，容易功亏一篑。',
-                fortuneDetail: '空亡课最为不利，主虚无。此时不宜有大的行动和承诺。计划易告吹，投资易亏损，感情易变卦，工作易遇冷。需要静观其变，做好防守，等待时机。',
-                applicationField: '宜观望：大投资、重要合作、关键决定、求职等宜延期再做。'
-            }
-        };
+  <div class="panel quiz-panel" id="quizPanel" style="display:none">
+    <div class="prompt" id="quizPrompt"></div>
+    <div class="big-note" id="quizBig"></div>
+    <div class="choices" id="quizChoices"></div>
+    <div class="feedback" id="quizFeedback"></div>
+    <div class="hint" id="quizHint"></div>
+  </div>
 
-        function useCurrentTime() {
-            const now = new Date();
-            const hours = String(now.getHours()).padStart(2, '0');
-            const minutes = String(now.getMinutes()).padStart(2, '0');
-            document.getElementById('timeInput').value = `${hours}:${minutes}`;
+  <div class="panel mnemonic-panel" id="mnemonicPanel" style="display:none">
+    <div id="mnemonicBody"></div>
+  </div>
+
+  <div class="panel" id="scalePanel" style="display:none">
+    <div class="scale-bar">
+      <span class="scale-type-seg" id="scaleTypeSeg">
+        <button data-scaletype="major" class="active">自然大调</button>
+        <button data-scaletype="pentatonic">五声音阶</button>
+        <button data-scaletype="blues">布鲁斯音阶</button>
+      </span>
+      <span id="scaleInfo">点击指板任意位置，把它选为 1（do）</span>
+      <div class="spacer"></div>
+      <button class="mn-back" id="scaleClear" style="display:none">清除选择</button>
+    </div>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="panel board-card">
+    <svg class="board" id="board" viewBox="0 0 640 330" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <footer>
+    学习模式：点击指板任意位置查看音名，同音位置会一起高亮 · 也可以点上方图例按钮看某个音的全部位置<br>
+    测试模式会使用上方选择的品位范围 · 进度自动保存在本地
+  </footer>
+</div>
+
+<script>
+/* ================= 基础数据 ================= */
+const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+// 从上到下: 1弦e4 → 6弦E2
+const STRINGS = [
+  { midi: 64, label: 'e¹', w: 1.1 },
+  { midi: 59, label: 'B',  w: 1.4 },
+  { midi: 55, label: 'G',  w: 1.8 },
+  { midi: 50, label: 'D',  w: 2.3 },
+  { midi: 45, label: 'A',  w: 2.8 },
+  { midi: 40, label: 'E⁶', w: 3.4 },
+];
+const NATURAL_COLOR = {
+  'C':'#dc2626','D':'#ea580c','E':'#ca8a04','F':'#16a34a',
+  'G':'#0d9488','A':'#2563eb','B':'#7c3aed'
+};
+const pcColor = n => NATURAL_COLOR[n[0]] || '#64748b';
+
+const noteName = m => NAMES[m % 12];
+const octaveOf = m => Math.floor(m / 12) - 1;
+const freqOf = m => 440 * Math.pow(2, (m - 69) / 12);
+
+/* ================= 指板几何 ================= */
+const X0 = 84;          // 琴枕位置
+const SCALE = 900;      // 有效弦长(示意)
+const STRING_Y0 = 52, STRING_GAP = 46;
+const stringY = i => STRING_Y0 + i * STRING_GAP;
+const fretEdge = k => X0 + SCALE * (1 - Math.pow(2, -k / 12));
+const midX = k => k === 0 ? X0 - 34 : (fretEdge(k - 1) + fretEdge(k)) / 2;
+const FRETS = 12;
+const INLAYS = [3, 5, 7, 9, 12];
+
+/* ================= 状态 ================= */
+let mode = 'learn';
+let fretMax = 12;
+let showNames = true;
+let soundOn = true;
+let selectedPC = null;          // 学习模式: 高亮的音级(0-11)
+let quiz = null;                // 当前题目
+let locked = false;             // 答题锁定, 防连点
+
+const store = {
+  load() { try { return JSON.parse(localStorage.getItem('fretTrainer') || '{}'); } catch { return {}; } },
+  save(d) { localStorage.setItem('fretTrainer', JSON.stringify(d)); }
+};
+let stats = Object.assign({ correct: 0, wrong: 0, streak: 0, best: 0 }, store.load());
+function persist() { store.save(stats); }
+
+/* ================= 声音 ================= */
+let actx = null;
+function playNote(midi) {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'triangle';
+    o.frequency.value = freqOf(midi);
+    g.gain.setValueAtTime(0.0001, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.25, actx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 1.2);
+    o.connect(g).connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + 1.3);
+  } catch (e) {}
+}
+
+/* ================= 绘制指板 ================= */
+function render() {
+  const svg = document.getElementById('board');
+  const parts = [];
+
+  // 琴身木底
+  const boardTop = stringY(0) - 24, boardBot = stringY(5) + 24;
+  parts.push(`<rect x="${X0}" y="${boardTop}" width="${fretEdge(FRETS) - X0 + 26}" height="${boardBot - boardTop}" rx="8" fill="var(--wood)" stroke="var(--wood-edge)" stroke-width="1.5"/>`);
+
+  // 品位标签(顶部)
+  for (let k = 0; k <= FRETS; k++) {
+    parts.push(`<text class="fret-label" x="${midX(k)}" y="${boardTop - 8}" text-anchor="middle">${k === 0 ? '空弦' : k}</text>`);
+  }
+
+  // 品丝
+  for (let k = 1; k <= FRETS; k++) {
+    parts.push(`<line x1="${fretEdge(k)}" y1="${boardTop}" x2="${fretEdge(k)}" y2="${boardBot}" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>`);
+  }
+  // 琴枕
+  parts.push(`<rect x="${X0 - 5}" y="${boardTop}" width="9" height="${boardBot - boardTop}" rx="3" fill="#94a3b8"/>`);
+
+  // 品记点
+  for (const f of INLAYS) {
+    const x = midX(f), cy = (stringY(0) + stringY(5)) / 2;
+    if (f === 12) {
+      const off = 42;
+      parts.push(`<circle cx="${x}" cy="${cy - off}" r="7" fill="#d6c4a3"/>`);
+      parts.push(`<circle cx="${x}" cy="${cy + off}" r="7" fill="#d6c4a3"/>`);
+    } else {
+      parts.push(`<circle cx="${x}" cy="${cy}" r="7" fill="#d6c4a3"/>`);
+    }
+  }
+
+  // 弦
+  STRINGS.forEach((s, i) => {
+    parts.push(`<line x1="${X0 - 20}" y1="${stringY(i)}" x2="${fretEdge(FRETS) + 22}" y2="${stringY(i)}" stroke="#475569" stroke-width="${s.w}" stroke-linecap="round"/>`);
+    parts.push(`<text class="string-label" x="${X0 - 46}" y="${stringY(i) + 5}" text-anchor="middle">${s.label}</text>`);
+  });
+
+  // 音符标记
+  const showAll = mode === 'learn' && showNames;
+  for (let i = 0; i < STRINGS.length; i++) {
+    for (let k = 0; k <= fretMax; k++) {
+      const midi = STRINGS[i].midi + k;
+      const name = noteName(midi);
+      const pc = midi % 12;
+      const x = midX(k), y = stringY(i);
+      const r = k === 0 ? 12 : 13;
+      const isSel = mode === 'learn' && selectedPC !== null && pc === selectedPC;
+      const dim = mode === 'learn' && selectedPC !== null && !isSel;
+
+      if (showAll || isSel) {
+        const fill = isSel ? 'var(--accent)' : '#ffffff';
+        const stroke = isSel ? 'var(--accent)' : '#e2e8f0';
+        const txtColor = isSel ? '#ffffff' : pcColor(name);
+        const op = dim ? 0.28 : 1;
+        parts.push(`<g class="note-circle" opacity="${op}" data-midi="${midi}" data-fret="${k}" data-str="${i}">
+          <circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+          <text class="note-label" x="${x}" y="${y + 4.5}" text-anchor="middle" fill="${txtColor}">${name}</text>
+        </g>`);
+      } else {
+        // 空位点
+        parts.push(`<circle class="note-circle" cx="${x}" cy="${y}" r="${r}" fill="#ffffff" fill-opacity="0.55" stroke="#dbe2ea" stroke-width="1.2"
+          data-midi="${midi}" data-fret="${k}" data-str="${i}"/>`);
+      }
+    }
+  }
+
+  // 口诀模式: 在指板上标出当前分类的所有位置(口诀格式)
+  if (mode === 'mnemonics' && mnView.level === 'list' && !mnSelfTest) {
+    const list = mnView.type === 'str' ? entriesForString(+mnView.key) : entriesForNote(mnView.key);
+    for (const e of list) {
+      const x = midX(e.fret), y = stringY(e.strNum - 1);
+      const c = pcColor(e.name);
+      const label = mnLabel(e);
+      const w = 14 + label.length * 7;
+      parts.push(`<g pointer-events="none">
+        <rect x="${x - w / 2}" y="${y - 10}" width="${w}" height="20" rx="10" fill="${c}" fill-opacity="0.92"/>
+        <text class="mn-pill-label" x="${x}" y="${y + 4}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">${label}</text>
+      </g>`);
+    }
+  }
+
+  // 音阶快查: 以所选音为 1(do), 标注整个指板
+  if (mode === 'scale' && scaleTonic) {
+    // 各音阶的半音偏移(相对主音)
+    const SCALES = {
+      major:       { name: '自然大调', off: [0, 2, 4, 5, 7, 9, 11] },
+      pentatonic:  { name: '五声音阶', off: [0, 2, 4, 7, 9] },
+      blues:       { name: '布鲁斯音阶', off: [0, 3, 5, 6, 7, 10] },
+    };
+    const off = SCALES[scaleType].off;
+    for (let i = 0; i < STRINGS.length; i++) {
+      for (let k = 0; k <= 12; k++) {
+        const midi = STRINGS[i].midi + k;
+        const rel = ((midi % 12) - scaleTonic.pc + 12) % 12;
+        const idx = off.indexOf(rel);
+        if (idx === -1) continue;
+        const deg = idx + 1;
+        const x = midX(k), y = stringY(i);
+        const isTonic = deg === 1;
+        const c = isTonic ? '#dc2626' : '#1e293b';
+        const w = isTonic ? 34 : 22, h = isTonic ? 28 : 20;
+        parts.push(`<g pointer-events="none">
+          ${isTonic ? `<circle cx="${x}" cy="${y}" r="16" fill="none" stroke="#dc2626" stroke-width="2.5" opacity="0.7">
+            <animate attributeName="r" values="15;24;15" dur="1.6s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.8;0.1;0.8" dur="1.6s" repeatCount="indefinite"/>
+          </circle>` : ''}
+          <rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${c}" ${isTonic ? 'stroke="#fecaca" stroke-width="3"' : ''}/>
+          <text class="deg-label" x="${x}" y="${y + (isTonic ? 5.5 : 4)}" text-anchor="middle" fill="#fff" font-size="${isTonic ? 15 : 11}" font-weight="${isTonic ? 900 : 700}">${deg}</text>
+        </g>`);
+      }
+    }
+  }
+
+  // 测验高亮(看位置答音名)
+  if (mode === 'quiz-identify' && quiz && quiz.fret !== null) {
+    const x = midX(quiz.fret), y = stringY(quiz.str);
+    parts.push(`<circle cx="${x}" cy="${y}" r="17" fill="none" stroke="var(--accent)" stroke-width="3.5" pointer-events="none"/>`);
+    parts.push(`<circle cx="${x}" cy="${y}" r="13" fill="var(--accent)" fill-opacity="0.9" pointer-events="none"/>`);
+    if (quiz.revealed) {
+      parts.push(`<text class="note-label" x="${x}" y="${y + 4.5}" text-anchor="middle" fill="#fff" font-size="13">${quiz.answer}</text>`);
+    }
+  }
+  // 测验高亮(看音名点位置: 答题后展示所有正确位置)
+  if (mode === 'quiz-locate' && quiz && quiz.revealed) {
+    for (let i = 0; i < STRINGS.length; i++) {
+      for (let k = 0; k <= fretMax; k++) {
+        const midi = STRINGS[i].midi + k;
+        if (midi % 12 === quiz.pc) {
+          const x = midX(k), y = stringY(i);
+          const good = quiz.clickedMidi === midi;
+          parts.push(`<circle cx="${x}" cy="${y}" r="${good ? 17 : 13}" fill="${good ? 'var(--good)' : 'var(--good)'}" fill-opacity="${good ? 0.95 : 0.45}" pointer-events="none"/>`);
+          parts.push(`<text class="note-label" x="${x}" y="${y + 4.5}" text-anchor="middle" fill="#fff">${quiz.answer}</text>`);
         }
+      }
+    }
+  }
 
-        function getHourFromInput() {
-            const timeInput = document.getElementById('timeInput').value;
-            const hourInput = document.getElementById('hourInput').value;
+  svg.innerHTML = parts.join('');
+}
 
-            if (timeInput) {
-                return parseInt(timeInput.split(':')[0]);
-            } else if (hourInput !== '') {
-                return parseInt(hourInput);
-            } else {
-                alert('请输入时间或小时数！');
-                return null;
-            }
-        }
+/* ================= 测验逻辑 ================= */
+function randInt(n) { return Math.floor(Math.random() * n); }
 
-        function divinate() {
-            const hour = getHourFromInput();
-            if (hour === null) return;
+function nextQuestion() {
+  locked = false;
+  const str = randInt(STRINGS.length);
+  const fret = 1 + randInt(fretMax); // 测试不考空弦, 降低难度梯度可自行调整
+  const midi = STRINGS[str].midi + fret;
+  quiz = { str, fret, midi, answer: noteName(midi), pc: midi % 12, revealed: false, clickedMidi: null };
 
-            // 小六壬计算方法：使用时辰数模6来确定课象
-            const courseIndex = hour % 6;
-            const course = courses[courseIndex];
+  const prompt = document.getElementById('quizPrompt');
+  const big = document.getElementById('quizBig');
+  const fb = document.getElementById('quizFeedback');
+  const hint = document.getElementById('quizHint');
+  fb.className = 'feedback'; fb.textContent = '';
+  hint.textContent = '';
 
-            // 显示结果
-            document.getElementById('courseName').textContent = course.name;
-            document.getElementById('courseMeaning').textContent = course.meaning;
-            document.getElementById('fortuneLevel').textContent = `吉凶：${course.fortune}`;
-            document.getElementById('symbolMeaning').textContent = course.symbolMeaning;
-            document.getElementById('fortuneDetail').textContent = course.fortuneDetail;
-            document.getElementById('applicationField').textContent = course.applicationField;
+  if (mode === 'quiz-identify') {
+    prompt.textContent = `第 ${quiz.str + 1} 弦 · 第 ${quiz.fret} 品，是哪个音？`;
+    big.textContent = '';
+    hint.textContent = '也可以直接点击指板上的高亮位置试听';
+    renderChoices();
+  } else {
+    prompt.textContent = '在指板上点击一个这个音的位置：';
+    big.textContent = quiz.answer;
+    hint.textContent = '任何一根弦上正确的位置都算对';
+    document.getElementById('quizChoices').innerHTML = '';
+  }
+  render();
+}
 
-            // 显示六壬课象总览
-            let gridHTML = '';
-            Object.keys(courses).forEach(key => {
-                const c = courses[key];
-                const isActive = parseInt(key) === courseIndex ? 'style="background: #667eea; color: white;"' : '';
-                gridHTML += `
-                    <div class="course-item" ${isActive}>
-                        <div class="course-item-name">${c.name}</div>
-                        <div class="course-item-info">${c.meaning}</div>
-                        <div class="course-item-info">吉凶：${c.fortune}</div>
-                    </div>
-                `;
-            });
-            document.getElementById('courseGrid').innerHTML = gridHTML;
+function renderChoices() {
+  const box = document.getElementById('quizChoices');
+  const correct = quiz.answer;
+  const pool = new Set([correct]);
+  // 扰选项: 相邻半音优先
+  const near = [1, -1, 2, -2, 3, -3];
+  for (const d of near) {
+    const c = NAMES[(quiz.midi % 12 + d + 12) % 12];
+    if (pool.size < 4) pool.add(c);
+  }
+  const opts = [...pool].sort(() => Math.random() - 0.5);
+  box.innerHTML = opts.map(o => `<button data-note="${o}">${o}</button>`).join('');
+}
 
-            // 显示结果区域
-            const resultSection = document.getElementById('resultSection');
-            resultSection.classList.remove('show');
-            setTimeout(() => {
-                resultSection.classList.add('show');
-            }, 10);
-        }
+function answerRecord(ok) {
+  if (ok) { stats.correct++; stats.streak++; stats.best = Math.max(stats.best, stats.streak); }
+  else { stats.wrong++; stats.streak = 0; }
+  persist(); renderStats();
+}
 
-        // 回车键快速占卜
-        document.addEventListener('keypress', function(event) {
-            if (event.key === 'Enter') {
-                divinate();
-            }
-        });
+function answerIdentify(choice) {
+  if (locked) return;
+  locked = true;
+  const btns = document.querySelectorAll('#quizChoices button');
+  btns.forEach(b => {
+    b.disabled = true;
+    if (b.dataset.note === quiz.answer) b.classList.add('good');
+  });
+  const ok = choice === quiz.answer;
+  const fb = document.getElementById('quizFeedback');
+  if (!ok) {
+    [...btns].find(b => b.dataset.note === choice)?.classList.add('bad');
+    fb.className = 'feedback bad';
+    fb.textContent = `✗ 正确答案是 ${quiz.answer}（${quiz.str + 1} 弦 ${quiz.fret} 品）`;
+  } else {
+    fb.className = 'feedback good';
+    fb.textContent = `✓ 对！${quiz.answer}`;
+  }
+  answerRecord(ok);
+  quiz.revealed = true;
+  render();
+  setTimeout(nextQuestion, ok ? 850 : 1600);
+}
 
-        // 页面加载时自动填入当前时间
-        window.addEventListener('load', function() {
-            useCurrentTime();
-        });
-    </script>
+function answerLocate(midi) {
+  if (locked) return;
+  locked = true;
+  const ok = midi % 12 === quiz.pc;
+  quiz.revealed = true;
+  quiz.clickedMidi = midi;
+  playNote(midi);
+  const fb = document.getElementById('quizFeedback');
+  const hint = document.getElementById('quizHint');
+  if (ok) {
+    fb.className = 'feedback good';
+    fb.textContent = '✓ 对！';
+    hint.textContent = '';
+  } else {
+    fb.className = 'feedback bad';
+    fb.textContent = `✗ 这是 ${noteName(midi)}，正确位置已用绿色标出`;
+    hint.textContent = '';
+  }
+  answerRecord(ok);
+  render();
+  setTimeout(nextQuestion, ok ? 850 : 1900);
+}
+
+/* ================= 口诀 ================= */
+let mnView = { level: 'home' };
+let mnSelfTest = false;
+const mnRevealed = new Set();
+let scaleTonic = null; // { pc, name, strNum, fret }
+let scaleType = 'major'; // major | pentatonic | blues
+const ENTRY_KEY = e => `${e.strNum}-${e.fret}`;
+
+function entriesForString(strNum) {
+  const i = strNum - 1; // STRINGS[0] 是 1 弦
+  const out = [];
+  for (let k = 0; k <= 12; k++) {
+    const midi = STRINGS[i].midi + k;
+    out.push({ strNum, fret: k, name: noteName(midi), midi });
+  }
+  return out;
+}
+function entriesForNote(key) {
+  // key: 'A' 表示纯 naturals A；'#A' 表示升号 A♯
+  const target = key.startsWith('#') ? key[1] + '♯' : key;
+  const out = [];
+  for (let strNum = 6; strNum >= 1; strNum--) {
+    out.push(...entriesForString(strNum).filter(e => e.name === target));
+  }
+  return out;
+}
+// 口诀格式: 弦数+品数+(升号#)+音名字母, 如 33#A、60E
+function mnLabel(e) {
+  const sharp = e.name.includes('♯') ? '#' : '';
+  return `${e.strNum}${e.fret}${sharp}${e.name[0]}`;
+}
+
+function renderMnemonic() {
+  const body = document.getElementById('mnemonicBody');
+  if (mnView.level === 'home') {
+    const strBtns = [6, 5, 4, 3, 2, 1].map(n =>
+      `<button class="mn-cat" data-type="str" data-key="${n}">${n}弦<small>空弦 ${noteName(STRINGS[n - 1].midi)}</small></button>`
+    ).join('');
+    const noteBtns = ['E', 'F', 'G', 'A', 'B', 'C', 'D'].map(n =>
+      `<button class="mn-cat" data-type="note" data-key="${n}" style="color:${pcColor(n)}; font-size: 28px; padding: 16px 6px;">${n}</button>`
+    ).join('');
+    const sharpBtns = ['#C', '#D', '#F', '#G', '#A'].map(k =>
+      `<button class="mn-cat" data-type="note" data-key="${k}" style="color:${pcColor(k[1])}; font-size: 24px; padding: 14px 6px;">${k}</button>`
+    ).join('');
+    body.innerHTML = `
+      <div class="mn-group-title">📚 按弦记忆 <small>每根弦从空弦到 12 品，共 13 条口诀</small></div>
+      <div class="mn-cats">${strBtns}</div>
+      <div class="mn-group-title">🎵 按音名记忆 <small>同一个音散布在指板上的所有位置</small></div>
+      <div class="mn-cats">${noteBtns}</div>
+      <div class="mn-group-title">🎼 变化音（升号） <small>升号音单独分类，如 #A = A♯</small></div>
+      <div class="mn-cats">${sharpBtns}</div>`;
+  } else {
+    const { type, key } = mnView;
+    const list = type === 'str' ? entriesForString(+key) : entriesForNote(key);
+    const title = type === 'str'
+      ? `${key}弦口诀 · 空弦到 12 品`
+      : `<span class="hl">${key}</span> 音全部位置`;
+    // 同类分类快捷切换标签
+    const tabKeys = type === 'str' ? ['6', '5', '4', '3', '2', '1'] : ['E', 'F', 'G', 'A', 'B', 'C', 'D', '#C', '#D', '#F', '#G', '#A'];
+    const tabs = tabKeys.map(k => {
+      const isStr = type === 'str';
+      const active = k === key;
+      const color = !isStr && !active ? pcColor(k[k.length - 1]) : '';
+      return `<button class="mn-tab ${active ? 'active' : ''}" data-tab="${k}" ${color ? `style="color:${color}"` : ''}>${isStr ? k + '弦' : k}</button>`;
+    }).join('');
+    body.innerHTML = `
+      <div class="mn-topbar">
+        <button class="mn-back" id="mnBack">← 返回分类</button>
+        <div class="mn-title">${title} <small>共 ${list.length} 条 · 点击卡片可试听</small></div>
+        <div class="spacer"></div>
+        <label class="toggle small"><input type="checkbox" id="mnSelfTest" ${mnSelfTest ? 'checked' : ''}> 遮住答案自测</label>
+      </div>
+      <div class="mn-tabs">${tabs}</div>
+      <div class="mn-grid">
+        ${list.map(e => {
+          const revealed = !mnSelfTest || mnRevealed.has(ENTRY_KEY(e));
+          const big = revealed ? mnLabel(e) : `${e.strNum}${e.fret}<span class="hidden-note">?</span>`;
+          const sub = `第${e.strNum}弦 · ${e.fret === 0 ? '空弦' : e.fret + ' 品'}`;
+          return `<div class="mn-card" data-key="${ENTRY_KEY(e)}" data-midi="${e.midi}">
+            <div class="mn-big">${big}</div>
+            <div class="mn-sub">${sub}</div>
+          </div>`;
+        }).join('')}
+      </div>`;
+    document.getElementById('mnBack').onclick = () => { mnView = { level: 'home' }; renderMnemonic(); };
+    document.getElementById('mnSelfTest').onchange = ev => {
+      mnSelfTest = ev.target.checked;
+      mnRevealed.clear();
+      renderMnemonic();
+    };
+  }
+}
+
+document.getElementById('mnemonicBody').addEventListener('click', e => {
+  const cat = e.target.closest('.mn-cat');
+  if (cat) {
+    mnView = { level: 'list', type: cat.dataset.type, key: cat.dataset.key };
+    mnRevealed.clear();
+    renderMnemonic();
+    render();
+    return;
+  }
+  const tab = e.target.closest('.mn-tab');
+  if (tab) {
+    mnView = { level: 'list', type: mnView.type, key: tab.dataset.tab };
+    mnRevealed.clear();
+    renderMnemonic();
+    render();
+    return;
+  }
+  const card = e.target.closest('.mn-card');
+  if (card) {
+    playNote(+card.dataset.midi);
+    if (mnSelfTest && !mnRevealed.has(card.dataset.key)) {
+      mnRevealed.add(card.dataset.key);
+      renderMnemonic();
+    }
+  }
+});
+
+const SCALE_NAMES = { major: '自然大调', pentatonic: '五声音阶', blues: '布鲁斯音阶' };
+
+function updateScaleInfo() {
+  const el = document.getElementById('scaleInfo');
+  const btn = document.getElementById('scaleClear');
+  if (scaleTonic) {
+    el.innerHTML = `以 <span class="scale-tonic">${scaleTonic.name}</span>（${scaleTonic.strNum}弦${scaleTonic.fret === 0 ? '空弦' : scaleTonic.fret + '品'}）为 1（do）· ${SCALE_NAMES[scaleType]}`;
+    btn.style.display = 'inline-block';
+  } else {
+    el.textContent = `点击指板任意位置，把它选为 1（do）· 当前音阶：${SCALE_NAMES[scaleType]}`;
+    btn.style.display = 'none';
+  }
+}
+
+document.getElementById('scaleClear').addEventListener('click', () => {
+  scaleTonic = null;
+  updateScaleInfo();
+  render();
+});
+
+document.getElementById('scaleTypeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-scaletype]');
+  if (!b) return;
+  scaleType = b.dataset.scaletype;
+  document.querySelectorAll('#scaleTypeSeg button').forEach(x => x.classList.toggle('active', x === b));
+  updateScaleInfo();
+  render();
+});
+
+/* ================= 事件 ================= */
+document.getElementById('board').addEventListener('click', e => {
+  const g = e.target.closest('[data-midi]');
+  if (!g) return;
+  const midi = +g.dataset.midi;
+  if (mode !== 'scale') playNote(midi);
+
+  if (mode === 'learn') {
+    const pc = midi % 12;
+    selectedPC = (selectedPC === pc) ? null : pc;
+    renderLegend();
+    render();
+  } else if (mode === 'scale') {
+    const strNum = +g.dataset.str + 1;
+    scaleTonic = { pc: midi % 12, name: noteName(midi), strNum, fret: +g.dataset.fret };
+    updateScaleInfo();
+    render();
+  } else if (mode === 'quiz-locate') {
+    answerLocate(midi);
+  } else if (mode === 'quiz-identify' && !locked) {
+    // 方便试听, 不算作答
+  }
+});
+
+document.getElementById('quizChoices').addEventListener('click', e => {
+  const b = e.target.closest('button[data-note]');
+  if (b) answerIdentify(b.dataset.note);
+});
+
+document.getElementById('modeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-mode]');
+  if (!b) return;
+  mode = b.dataset.mode;
+  document.querySelectorAll('#modeSeg button').forEach(x => x.classList.toggle('active', x === b));
+  document.getElementById('quizPanel').style.display = (mode === 'learn' || mode === 'mnemonics' || mode === 'scale') ? 'none' : 'block';
+  document.getElementById('mnemonicPanel').style.display = mode === 'mnemonics' ? 'block' : 'none';
+  document.getElementById('scalePanel').style.display = mode === 'scale' ? 'block' : 'none';
+  document.getElementById('showNamesWrap').style.visibility = mode === 'learn' ? 'visible' : 'hidden';
+  document.getElementById('legend').style.display = mode === 'learn' ? 'flex' : 'none';
+  selectedPC = null;
+  if (mode === 'learn') render();
+  else if (mode === 'mnemonics') { mnView = { level: 'home' }; renderMnemonic(); render(); }
+  else if (mode === 'scale') { updateScaleInfo(); render(); }
+  else nextQuestion();
+});
+
+document.getElementById('fretRange').addEventListener('change', e => {
+  fretMax = +e.target.value;
+  if (mode === 'learn') render(); else nextQuestion();
+});
+
+document.getElementById('showNames').addEventListener('change', e => {
+  showNames = e.target.checked;
+  render();
+});
+
+document.getElementById('soundOn').addEventListener('change', e => { soundOn = e.target.checked; });
+
+document.getElementById('resetStats').addEventListener('click', () => {
+  stats = { correct: 0, wrong: 0, streak: 0, best: 0 };
+  persist(); renderStats();
+});
+
+/* ================= 图例 ================= */
+function renderLegend() {
+  const box = document.getElementById('legend');
+  box.innerHTML = NAMES.map(n =>
+    `<button data-pc="${NAMES.indexOf(n)}" class="${selectedPC === NAMES.indexOf(n) ? 'active' : ''}" style="color:${selectedPC === NAMES.indexOf(n) ? '#fff' : pcColor(n)}">${n}</button>`
+  ).join('');
+}
+document.getElementById('legend').addEventListener('click', e => {
+  const b = e.target.closest('button[data-pc]');
+  if (!b) return;
+  const pc = +b.dataset.pc;
+  selectedPC = (selectedPC === pc) ? null : pc;
+  renderLegend(); render();
+});
+
+/* ================= 统计 ================= */
+function renderStats() {
+  document.getElementById('stCorrect').textContent = stats.correct;
+  document.getElementById('stStreak').textContent = stats.streak;
+  document.getElementById('stBest').textContent = stats.best;
+  const total = stats.correct + stats.wrong;
+  document.getElementById('stAcc').textContent = total ? Math.round(stats.correct / total * 100) + '%' : '–';
+}
+
+/* ================= 启动 ================= */
+renderLegend();
+renderStats();
+render();
+</script>
 </body>
 </html>
